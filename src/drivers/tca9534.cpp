@@ -1,5 +1,6 @@
 
 #include "drivers/tca9534.hpp"
+
 #include "pico/stdlib.h"
 
 // Constructor
@@ -8,25 +9,48 @@ TCA9534::TCA9534(i2c_inst_t* i2c, uint8_t address)
 }
 
 
-// Initialize I2C peripheral
+// Initialize I2C
 bool TCA9534::begin(uint8_t sdaPin,
                     uint8_t sclPin,
                     uint32_t baudrate) {
+
+    if (i2c == nullptr) {
+        return false;
+    }
 
     i2c_init(i2c, baudrate);
 
     gpio_set_function(sdaPin, GPIO_FUNC_I2C);
     gpio_set_function(sclPin, GPIO_FUNC_I2C);
 
-    // Check whether the TCA9534 responds
-    uint8_t value;
+    // Enable internal pull-ups
+    gpio_pull_up(sdaPin);
+    gpio_pull_up(sclPin);
 
-    return readRegister(REG_INPUT, value);
+    initialized = true;
+
+    // Check whether device responds
+    if (!isConnected()) {
+        initialized = false;
+        return false;
+    }
+
+    return true;
 }
 
 
-// Write one byte to a TCA9534 register
+// Validate pin number
+bool TCA9534::validPin(uint8_t pin) const {
+    return pin <= 7;
+}
+
+
+// Write one register
 bool TCA9534::writeRegister(uint8_t reg, uint8_t value) {
+
+    if (!initialized) {
+        return false;
+    }
 
     uint8_t data[2] = {reg, value};
 
@@ -42,8 +66,12 @@ bool TCA9534::writeRegister(uint8_t reg, uint8_t value) {
 }
 
 
-// Read one byte from a TCA9534 register
+// Read one register
 bool TCA9534::readRegister(uint8_t reg, uint8_t& value) {
+
+    if (!initialized) {
+        return false;
+    }
 
     int result = i2c_write_blocking(
         i2c,
@@ -69,61 +97,125 @@ bool TCA9534::readRegister(uint8_t reg, uint8_t& value) {
 }
 
 
-// Configure a TCA9534 pin as output
-bool TCA9534::setPinOutput(uint8_t pin, bool initialState) {
+// Check device communication
+bool TCA9534::isConnected() {
 
-    if (pin > 7) {
-        return false;
-    }
-
-    uint8_t mask = (1u << pin);
     uint8_t value;
 
-    // Set initial output level before enabling output
-    if (!readRegister(REG_OUTPUT, value)) {
-        return false;
-    }
+    // Temporarily allow register access during begin()
+    bool previousState = initialized;
+    initialized = true;
 
-    if (initialState) {
-        value |= mask;
-    } else {
-        value &= ~mask;
-    }
+    bool result = readRegister(REG_INPUT, value);
 
-    if (!writeRegister(REG_OUTPUT, value)) {
-        return false;
-    }
+    initialized = previousState;
 
-    // Configure pin as output (0 = output)
-    if (!readRegister(REG_CONFIG, value)) {
-        return false;
-    }
-
-    value &= ~mask;
-
-    return writeRegister(REG_CONFIG, value);
+    return result;
 }
 
 
-// Change output state
-bool TCA9534::writePin(uint8_t pin, bool state) {
+// Configure pin as input or output
+bool TCA9534::pinMode(uint8_t pin, bool output) {
 
-    if (pin > 7) {
+    if (!validPin(pin)) {
+        return false;
+    }
+
+    uint8_t config;
+
+    if (!readRegister(REG_CONFIG, config)) {
         return false;
     }
 
     uint8_t mask = (1u << pin);
-    uint8_t value;
 
-    if (!readRegister(REG_OUTPUT, value)) {
+    if (output) {
+        config &= ~mask;    // 0 = output
+    }
+    else {
+        config |= mask;     // 1 = input
+    }
+
+    return writeRegister(REG_CONFIG, config);
+}
+
+
+// Set pin HIGH or LOW
+bool TCA9534::setPin(uint8_t pin, bool state) {
+
+    if (!validPin(pin)) {
         return false;
     }
 
-    if (state) {
-        value |= mask;
-    } else {
-        value &= ~mask;
+    uint8_t output;
+
+    if (!readRegister(REG_OUTPUT, output)) {
+        return false;
     }
 
+    uint8_t mask = (1u << pin);
+
+    if (state) {
+        output |= mask;
+    }
+    else {
+        output &= ~mask;
+    }
+
+    return writeRegister(REG_OUTPUT, output);
+}
+
+
+// Set pin HIGH
+bool TCA9534::setPinHigh(uint8_t pin) {
+    return setPin(pin, true);
+}
+
+
+// Set pin LOW
+bool TCA9534::setPinLow(uint8_t pin) {
+    return setPin(pin, false);
+}
+
+
+// Read input pin state
+bool TCA9534::readPin(uint8_t pin, bool& state) {
+
+    if (!validPin(pin)) {
+        return false;
+    }
+
+    uint8_t input;
+
+    if (!readRegister(REG_INPUT, input)) {
+        return false;
+    }
+
+    state = (input & (1u << pin)) != 0;
+
+    return true;
+}
+
+
+// Read input register
+bool TCA9534::readInputRegister(uint8_t& value) {
+    return readRegister(REG_INPUT, value);
+}
+
+
+// Read output register
+bool TCA9534::readOutputRegister(uint8_t& value) {
+    return readRegister(REG_OUTPUT, value);
+}
+
+
+// Read configuration register
+bool TCA9534::readConfigRegister(uint8_t& value) {
+    return readRegister(REG_CONFIG, value);
+}
+
+
+// Write output register
+bool TCA9534::writeOutputRegister(uint8_t value) {
     return writeRegister(REG_OUTPUT, value);
 }

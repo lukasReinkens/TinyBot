@@ -1,10 +1,11 @@
 #pragma once
 #include <cstdint>
+#include <board/board_init.cpp>
 
 namespace Board {
 
-    void board_initialize(void);
-    void serial_initialize(void);
-    void tca9534_initialize(void);
-
+    void BoardInitialize(void);
+    void SerialInitialize(void);
+    void TCA9534Initialize(void);
+    void PowerLEDInitialize(void);
 }

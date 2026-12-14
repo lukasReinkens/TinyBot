@@ -40,6 +40,7 @@ namespace Board {
     constexpr uint8_t Motor_B_PWM_2 = 29;               //Motor B PWM 2
 
     constexpr uint8_t TCA9534_address = 0x38;           //IO Expander I2C Address
+    constexpr uint8_t TCA9534_port = i2c1;              //IO Expander I2C Port
     constexpr uint8_t CHG = 0;                          //IO Expander CHG
     constexpr uint8_t PGOOD = 1;                        //IO Expander P Good
     constexpr uint8_t Buck_Boost_PGOOD = 2;             //IO Expander Buck Boost P Good

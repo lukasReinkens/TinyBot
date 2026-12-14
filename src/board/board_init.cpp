@@ -4,41 +4,51 @@
 #include <stdio.h>
 #include "drivers/tca9534.hpp"
 
-void Board::board_initialize(void){
+void Board::BoardInitialize(void){
                                            
-    gpio_init(Board::Power);                                                //enable Power hold
+    gpio_init(Board::Power);                                               //enable Power hold
     gpio_put(Board::Power, 1);
     gpio_set_dir(Board::Power, GPIO_OUT);
 
-    serial_initialize();                                                    //initialize serial communication
-    tca9534_initialize();                                                   //initialize tca9534 IO-Expander
+    Board::SerialInitialize();                                                    //initialize serial communication
+    Board::TCA9534Initialize();
 }
 
-void Board::serial_initialize(void){
+void Board::SerialInitialize(void){
 
     stdio_init_all();    
     sleep_ms(2000);
     printf("\n============================\n");
-    printf("AI Robot - RP2040 Starting\n");
+    printf("TinyBot - RP2040 Starting\n");
     printf("============================\n");
 }
 
-void Board::tca9534_initialize(void){
+void Board::TCA9534Initialize(void){
+    TCA9534 IOMultiplexer(i2c1, Board::TCA9534_address);
+    IOMultiplexer.begin(I2C_1_SDA, I2C_1_SCL, 100000);
 
-    TCA9534 io_expander(
-        i2c1,
-        Board::TCA9534_address
-    );
-
-    bool i2c_ok = io_expander.begin(
-        Board::I2C_1_SDA,
-        Board::I2C_1_SCL
-    );
-
-    if(i2c_ok){
-        printf("TCA9534 initialized\n");
+    if (IOMultiplexer.isConnected()){
+        printf("IO Multiplexer connected succesfully\n");
     }
-    else{
-        printf("TCA9534 initialization failed\n");
+    else {printf("IO Multiplexer could not be found\n");}
+}
+
+void Board::PowerLEDInitialize(void){
+
+    printf("Configuring Power LED...\n");
+
+    bool led_ok = IOMultiplexer.setPinHigh(Board::Power_LED);
+
+    if (!led_ok) {
+
+        printf("ERROR: Power LED configuration failed!\n");
+
+        while (true) {
+            tight_loop_contents();
+        }
     }
+
+    printf("Power LED configured successfully!\n");
+    printf("Power LED should now be ON.\n");
+
 }
