@@ -23,10 +23,6 @@ bool TCA9534::begin(uint8_t sdaPin,
     gpio_set_function(sdaPin, GPIO_FUNC_I2C);
     gpio_set_function(sclPin, GPIO_FUNC_I2C);
 
-    // Enable internal pull-ups
-    gpio_pull_up(sdaPin);
-    gpio_pull_up(sclPin);
-
     initialized = true;
 
     // Check whether device responds

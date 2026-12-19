@@ -48,4 +48,6 @@ namespace Board {
     constexpr uint8_t Status_LED = 5;                   //IO Expander Status LED
     constexpr uint8_t Power_LED = 6;                    //IO Expander Power LED
 
+    constexpr uint8_t FuelGaugeAddressWrite = 0x55;     //Fuel Gauge I2C Address 7Bit
+
 }
