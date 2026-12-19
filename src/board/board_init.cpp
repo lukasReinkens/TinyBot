@@ -4,6 +4,10 @@
 #include <stdio.h>
 #include "drivers/tca9534.hpp"
 
+namespace {
+    TCA9534 IOMultiplexer(i2c1, Board::TCA9534_address);
+}
+
 void Board::BoardInitialize(void){
                                            
     gpio_init(Board::Power);                                               //enable Power hold

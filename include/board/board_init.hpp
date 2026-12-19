@@ -1,6 +1,4 @@
 #pragma once
-#include <cstdint>
-#include <board/board_init.cpp>
 
 namespace Board {
 
